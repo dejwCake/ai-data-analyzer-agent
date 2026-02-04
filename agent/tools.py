@@ -6,8 +6,6 @@ import json
 from typing import Callable
 from openai import OpenAI
 
-client = OpenAI()
-
 def execute_code(code: str) -> dict:
     execution = {"results": [], "errors": []}
     old_stdout = sys.stdout

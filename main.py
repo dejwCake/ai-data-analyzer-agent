@@ -2,8 +2,8 @@ import base64
 import os
 
 from e2b_code_interpreter import Sandbox
-from agent.sandbox_integration import coding_agent_sandbox, execute_code
-from agent.tools import execute_code_schema
+from openai import OpenAI
+from agent.sandbox_integration import coding_agent, execute_code, tools, execute_code_schema
 from dotenv import load_dotenv
 
 
@@ -22,11 +22,24 @@ def main():
     sbx = Sandbox.create(timeout=3600)
     system = "You are a data analysis agent. Use execute_code to perform analyses and generate plots."
     query = "Generate 50 random numbers and plot histogram"
+
+    print(f"\nRunning query: {query}\n")
     messages, metadata = coding_agent(client, sbx, query, system, tools, [execute_code_schema])
 
+    print(f"\n{'='*60}")
+    print(f"Agent completed. Total messages: {len(messages)}")
+    print(f"Metadata keys: {list(metadata.keys())}")
+    print(f"{'='*60}\n")
+
+    # Save images to disk
     if "images" in metadata:
-        for png_data in metadata["images"]:
-            display(Image(data=base64.b64decode(png_data)))
+        os.makedirs("output", exist_ok=True)
+        print(f"Saving {len(metadata['images'])} image(s)...")
+        for idx, png_data in enumerate(metadata["images"], start=1):
+            out_path = os.path.join("output", f"plot_{idx}.png")
+            with open(out_path, "wb") as f:
+                f.write(base64.b64decode(png_data))
+            print(f"  ✓ Saved plot to {out_path}")
 
 
 if __name__ == "__main__":
