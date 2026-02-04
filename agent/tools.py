@@ -1,58 +1,56 @@
 import warnings
 warnings.filterwarnings('ignore')
-import sys
-from io import StringIO
 import json
-from typing import Callable
+from typing import Callable, Optional
 from openai import OpenAI
 
-def execute_code(code: str) -> dict:
-    execution = {"results": [], "errors": []}
-    old_stdout = sys.stdout
-    try:
-        sys.stdout = StringIO()
-        exec(code)
-        result = sys.stdout.getvalue()
-        execution["results"] = [result]
-    except Exception as e:
-        execution["errors"] = [str(e)]
-    finally:
-        sys.stdout = old_stdout
-    return execution
+from .execute_code_tool import execute_code, execute_code_schema
 
-execute_code_schema = {
-    "type": "function",
-    "name": "execute_code",
-    "description": "Execute Python code and return the result or error",
-    "parameters": {
-        "type": "object",
-        "properties": {
-            "code": {
-                "type": "string",
-                "description": "Python code to execute as a string"
-            }
-        },
-        "required": ["code"],
-        "additionalProperties": False
-    }
-}
 
 tools = {
     "execute_code": execute_code
 }
 
-def execute_tool(name: str, args: str, tools: dict):
-    execution = {"results": [], "errors": []}
+tools_schemas = [execute_code_schema]
+
+
+def execute_tool(name: str, args: str, tools: dict, **kwargs):
+    """Execute a tool and return a unified result dict.
+
+    Args:
+        name: Tool name to execute
+        args: JSON string of arguments
+        tools: Dictionary of available tools
+        **kwargs: Additional arguments to pass to the tool (e.g., sbx for sandbox)
+
+    Returns:
+        dict with keys:
+            - "results": list of execution results
+            - "errors": list of errors (if any)
+            - "metadata": dict with additional info (e.g., images)
+    """
+    result = {"results": [], "errors": [], "metadata": {}}
+
     try:
-        parsed_args = json.loads(args)
+        parsed_args = json.loads(args) if isinstance(args, str) else args
         if name not in tools:
-            execution["errors"] = [f"Tool {name} not found"]
+            result["errors"] = [f"Tool {name} not found"]
         else:
-            execution = tools[name](**parsed_args)
+            result = tools[name](**parsed_args, **kwargs)
+            # Ensure result has the expected structure
+            if not isinstance(result, dict):
+                result = {"results": [result], "errors": [], "metadata": {}}
+            elif "metadata" not in result:
+                result["metadata"] = {}
+            elif "results" not in result:
+                result["results"] = []
+            elif "errors" not in result:
+                result["errors"] = []
     except json.JSONDecodeError as e:
-        execution["errors"] = [f"JSONDecodeError: {str(e)}"]
+        result["errors"] = [f"JSONDecodeError: {str(e)}"]
     except KeyError as e:
-        execution["errors"] = [f"Missing argument: {str(e)}"]
+        result["errors"] = [f"Missing argument: {str(e)}"]
     except Exception as e:
-        execution["errors"] = [str(e)]
-    return execution
+        result["errors"] = [str(e)]
+
+    return result

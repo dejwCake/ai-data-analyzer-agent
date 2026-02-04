@@ -6,7 +6,9 @@ from datetime import datetime
 
 from e2b_code_interpreter import Sandbox
 from openai import OpenAI
-from agent.sandbox_integration import coding_agent, execute_code, tools, execute_code_schema
+from agent.coding_agent import coding_agent
+from agent.execute_code_tool import execute_code
+from agent.tools import tools, tools_schemas
 from dotenv import load_dotenv
 
 
@@ -27,7 +29,14 @@ def main():
     query = "Generate 20 random numbers and plot histogram"
 
     print(f"\nRunning query: {query}\n")
-    messages, metadata = coding_agent(client, sbx, query, system, tools, [execute_code_schema])
+    messages, metadata = coding_agent(
+        client=client,
+        query=query,
+        system=system,
+        tools=tools,
+        tools_schemas=tools_schemas,
+        sbx=sbx
+    )
 
     print(f"\n{'='*60}")
     print(f"Agent completed. Total messages: {len(messages)}")
