@@ -1,5 +1,8 @@
 import base64
 import os
+import random
+import string
+from datetime import datetime
 
 from e2b_code_interpreter import Sandbox
 from openai import OpenAI
@@ -21,7 +24,7 @@ def main():
     client = OpenAI()
     sbx = Sandbox.create(timeout=3600)
     system = "You are a data analysis agent. Use execute_code to perform analyses and generate plots."
-    query = "Generate 50 random numbers and plot histogram"
+    query = "Generate 20 random numbers and plot histogram"
 
     print(f"\nRunning query: {query}\n")
     messages, metadata = coding_agent(client, sbx, query, system, tools, [execute_code_schema])
@@ -35,8 +38,14 @@ def main():
     if "images" in metadata:
         os.makedirs("output", exist_ok=True)
         print(f"Saving {len(metadata['images'])} image(s)...")
+
+        # Generate random suffix: timestamp + random string
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        random_suffix = ''.join(random.choices(string.ascii_lowercase + string.digits, k=6))
+        suffix = f"{timestamp}_{random_suffix}"
+
         for idx, png_data in enumerate(metadata["images"], start=1):
-            out_path = os.path.join("output", f"plot_{idx}.png")
+            out_path = os.path.join("output", f"plot_{idx}_{suffix}.png")
             with open(out_path, "wb") as f:
                 f.write(base64.b64decode(png_data))
             print(f"  ✓ Saved plot to {out_path}")

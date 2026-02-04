@@ -2,8 +2,6 @@ services:
   data-analyzer:
     image: python:3.11-slim
     container_name: data-analyzer-agent
-    env_file:
-      - .env
     environment:
       - PYTHONUNBUFFERED=1
     working_dir: /app
