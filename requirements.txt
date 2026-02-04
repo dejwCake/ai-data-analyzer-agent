@@ -1,0 +1,4 @@
+openai==1.46.0
+e2b-code-interpreter==2.2.0
+python-dotenv
+ipython
