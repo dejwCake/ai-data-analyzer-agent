@@ -49,19 +49,46 @@ You can run the agent inside a Docker container using Docker Compose without
 building a custom image. The service uses the official `python:3.11-slim`
 image and mounts the current project as a volume.
 
-Ensure your `.env` file is present in the project root, then run:
+Ensure your `.env` file is present in the project root.
+
+#### Install dependencies (first time or when requirements change)
+
+Install dependencies in the container. The installed packages and pip cache are
+stored in Docker volumes for persistence across container runs:
+
+```bash
+docker compose run --rm data-analyzer pip install -r requirements.txt
+```
+
+**Note:** Two Docker volumes are used for persistence:
+- `pip-cache`: Stores pip's download cache for faster installations
+- `python-packages`: Stores the installed Python packages so you don't need to reinstall them every time
+
+To clean up these volumes (e.g., to force a fresh install), run:
+
+```bash
+docker volume rm data-analyzer-agent_pip-cache data-analyzer-agent_python-packages
+```
+
+#### Run the agent
+
+After dependencies are installed, run the main script:
 
 ```bash
 docker compose run --rm data-analyzer
 ```
 
-This will execute `python main.py` inside the container. You can override the
-command if you want to run a different script, for example:
+This will execute `python main.py` inside the container.
+
+#### Run a different script
+
+You can override the command to run a different script, for example:
 
 ```bash
 # Run the local test harness instead of main.py
 docker compose run --rm data-analyzer python test_local_agent.py
 ```
+
 
 ### Local tool-calling loop (no sandbox)
 
